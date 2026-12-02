@@ -22,6 +22,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Where Was I"
+rootProject.name = "NootBook"
 include(":app")
  

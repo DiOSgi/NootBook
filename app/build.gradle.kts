@@ -6,13 +6,13 @@ plugins {
 }
 
 android {
-    namespace = "eus.julen.wherewasi"
+    namespace = "eus.julen.nootbook"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "eus.julen.wherewasi"
+        applicationId = "eus.julen.nootbook"
         minSdk = 30
         targetSdk = 37
         versionCode = 1
