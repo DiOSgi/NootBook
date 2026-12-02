@@ -1,0 +1,317 @@
+package eus.julen.wherewasi.ui.components
+
+import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import eus.julen.wherewasi.data.local.relation.NotaConLibro
+import eus.julen.wherewasi.ui.theme.TagCita
+import eus.julen.wherewasi.ui.theme.TagPensamiento
+import eus.julen.wherewasi.ui.theme.TagPregunta
+import eus.julen.wherewasi.ui.theme.TagResumen
+import eus.julen.wherewasi.ui.theme.WhereWasIBlue
+import eus.julen.wherewasi.ui.theme.WhereWasIFavorito
+import eus.julen.wherewasi.ui.theme.WhereWasIInk
+import eus.julen.wherewasi.ui.theme.WhereWasIMuted
+import eus.julen.wherewasi.ui.theme.WhereWasIWhite
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+class RibbonTailShape(private val notchSize: Dp = 8.dp) : Shape {
+    override fun createOutline(
+        size: Size,
+        layoutDirection: LayoutDirection,
+        density: Density
+    ): Outline {
+        val notchPx = with(density) { notchSize.toPx() }
+        val path = Path().apply {
+            moveTo(0f, 0f)
+            lineTo(size.width, 0f)
+            lineTo(size.width - notchPx, size.height / 2f)
+            lineTo(size.width, size.height)
+            lineTo(0f, size.height)
+            close()
+        }
+        return Outline.Generic(path)
+    }
+}
+
+@Composable
+fun NotaCard(
+    notaConLibro: NotaConLibro,
+    onTickClick: () -> Unit,
+    onFavoritoClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    onCopyClick: (() -> Unit)? = null,
+    onShareClick: (() -> Unit)? = null,
+    onMoreClick: (() -> Unit)? = null
+) {
+    val nota = notaConLibro.nota
+    val libro = notaConLibro.libro
+
+    val fechaFormateada = SimpleDateFormat("d MMM yyyy", Locale.forLanguageTag("es-ES"))
+        .format(Date(nota.creadoEn))
+
+    val colorPortada = when (libro.id % 4) {
+        0 -> TagPensamiento
+        1 -> TagCita
+        2 -> TagResumen
+        else -> TagPregunta
+    }
+
+    val tipoNormalizado = nota.tipo?.uppercase().orEmpty()
+    val colorEtiqueta = when {
+        tipoNormalizado.contains("CITA") -> TagCita
+        tipoNormalizado.contains("RESUMEN") -> TagResumen
+        tipoNormalizado.contains("PENSAMIENTO") -> TagPensamiento
+        tipoNormalizado.contains("PREGUNTA") -> TagPregunta
+        else -> TagResumen
+    }
+
+    val esCita = tipoNormalizado.contains("CITA")
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(end = 8.dp)
+    ) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = WhereWasIWhite),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp)
+            ) {
+                // Cabecera (Portada, Título y Autor)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(end = 48.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Miniatura de portada del libro
+                    Box(
+                        modifier = Modifier
+                            .size(width = 36.dp, height = 48.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(colorPortada)
+                    ) {
+                        if (!libro.portadaUri.isNullOrBlank()) {
+                            AsyncImage(
+                                model = ImageRequest.Builder(LocalContext.current)
+                                    .data(
+                                        libro.portadaUri.let { path ->
+                                            if (path.startsWith("content://")) {
+                                                Uri.parse(path)
+                                            } else {
+                                                File(path)
+                                            }
+                                        }
+                                    )
+                                    .crossfade(true)
+                                    .build(),
+                                contentDescription = libro.titulo,
+                                contentScale = ContentScale.Crop,
+                                alignment = Alignment.TopCenter,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                    }
+
+                    Column {
+                        Text(
+                            text = libro.titulo,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = WhereWasIInk
+                        )
+                        libro.autor?.let { autor ->
+                            Text(
+                                text = autor,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = WhereWasIMuted
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // Fecha
+                Text(
+                    text = fechaFormateada,
+                    fontSize = 12.sp,
+                    color = WhereWasIMuted
+                )
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                // Contenido
+                Text(
+                    text = nota.contenido,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontStyle = if (esCita) FontStyle.Italic else FontStyle.Normal,
+                    color = WhereWasIInk,
+                    lineHeight = 20.sp
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Barra de Acciones Inferior
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    // Izquierda: Tick, Favorito, Copiar, Comentarios
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(4.dp))
+                                .clickable { onTickClick() }
+                                .padding(vertical = 4.dp, horizontal = 2.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = "Incrementar lecturas",
+                                tint = WhereWasIBlue,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "${nota.lecturasCount}",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = WhereWasIBlue
+                            )
+                        }
+
+                        Icon(
+                            imageVector = if (nota.favorito) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                            contentDescription = "Favorito",
+                            tint = if (nota.favorito) WhereWasIFavorito else WhereWasIMuted,
+                            modifier = Modifier
+                                .size(18.dp)
+                                .clickable { onFavoritoClick() }
+                        )
+
+                        Icon(
+                            imageVector = Icons.Default.ContentCopy,
+                            contentDescription = "Copiar texto",
+                            tint = WhereWasIMuted,
+                            modifier = Modifier
+                                .size(18.dp)
+                                .clickable { onCopyClick?.invoke() }
+                        )
+
+                        Icon(
+                            imageVector = Icons.Outlined.ChatBubbleOutline,
+                            contentDescription = "Comentarios",
+                            tint = WhereWasIMuted,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+
+                    // Derecha: Compartir, Opciones
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Share,
+                            contentDescription = "Compartir",
+                            tint = WhereWasIMuted,
+                            modifier = Modifier
+                                .size(18.dp)
+                                .clickable { onShareClick?.invoke() }
+                        )
+
+                        Icon(
+                            imageVector = Icons.Default.MoreHoriz,
+                            contentDescription = "Más opciones",
+                            tint = WhereWasIMuted,
+                            modifier = Modifier
+                                .size(18.dp)
+                                .clickable { onMoreClick?.invoke() }
+                        )
+                    }
+                }
+            }
+        }
+
+        // Ribbon / Listón sobresaliendo del borde derecho
+        nota.tipo?.let { tipo ->
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = 8.dp, y = 16.dp)
+                    .clip(RibbonTailShape(notchSize = 8.dp))
+                    .background(colorEtiqueta)
+                    .padding(start = 10.dp, end = 14.dp, top = 4.dp, bottom = 4.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = tipo,
+                    color = WhereWasIWhite,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
+}
