@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,6 +21,7 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -34,11 +36,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eus.julen.nootbook.ui.theme.NootBookBlue
-import eus.julen.nootbook.ui.theme.NootBookRed
 import eus.julen.nootbook.ui.theme.NootBookGold
 import eus.julen.nootbook.ui.theme.NootBookInk
 import eus.julen.nootbook.ui.theme.NootBookMuted
 import eus.julen.nootbook.ui.theme.NootBookPaper
+import eus.julen.nootbook.ui.theme.NootBookRed
+import eus.julen.nootbook.ui.theme.NootBookWhite
 
 enum class TopBarType {
     MAIN,
@@ -60,7 +63,10 @@ fun TopBar(
     onMenuClick: () -> Unit = {},
     onFavoriteClick: () -> Unit = {},
     onCloseClick: () -> Unit = {},
-    onSaveClick: () -> Unit = {}
+    onSaveClick: () -> Unit = {},
+    menuExpanded: Boolean = false,
+    onDismissMenu: () -> Unit = {},
+    menuContent: (@Composable ColumnScope.() -> Unit)? = null
 ) {
     Box(
         modifier = modifier
@@ -149,13 +155,26 @@ fun TopBar(
                                 modifier = Modifier.size(22.dp)
                             )
                         }
-                        IconButton(onClick = onMenuClick) {
-                            Icon(
-                                imageVector = Icons.Default.MoreHoriz,
-                                contentDescription = "Opciones",
-                                tint = NootBookInk,
-                                modifier = Modifier.size(24.dp)
-                            )
+
+                        Box {
+                            IconButton(onClick = onMenuClick) {
+                                Icon(
+                                    imageVector = Icons.Default.MoreHoriz,
+                                    contentDescription = "Opciones",
+                                    tint = NootBookInk,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+
+                            if (menuContent != null) {
+                                DropdownMenu(
+                                    expanded = menuExpanded,
+                                    onDismissRequest = onDismissMenu,
+                                    containerColor = NootBookWhite,
+                                    shape = RoundedCornerShape(14.dp),
+                                    content = menuContent
+                                )
+                            }
                         }
                     }
                 }

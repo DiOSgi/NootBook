@@ -45,14 +45,9 @@ class BibliotecaViewModel(
                                 it.name.equals(libro.estado, ignoreCase = true)
                     }
 
-            // 3. Valoración
-            val coincideValoracion = when (filtros.valoracionSeleccionada) {
-                ValoracionOption.SIN_VALORAR -> libro.valoracion == null || libro.valoracion == 0
-                ValoracionOption.TRES_O_MAS -> (libro.valoracion ?: 0) >= 3
-                ValoracionOption.CUATRO_O_MAS -> (libro.valoracion ?: 0) >= 4
-                ValoracionOption.CINCO -> (libro.valoracion ?: 0) == 5
-                null -> true
-            }
+            // 3. Valoración mínima (libro.valoracion va de 0 a 10; las estrellas de 0.0 a 5.0)
+            val coincideValoracion = filtros.valoracionSeleccionada == null ||
+                    (libro.valoracion != null && (libro.valoracion / 2f) >= filtros.valoracionSeleccionada)
 
             // 4. Género
             val coincideGenero = filtros.generosSeleccionados.isEmpty() ||
@@ -83,7 +78,7 @@ class BibliotecaViewModel(
                 OrdenBibliotecaOption.FECHA_LECTURA -> (a.fechaFin ?: a.fechaInicio ?: a.creadoEn)
                     .compareTo(b.fechaFin ?: b.fechaInicio ?: b.creadoEn)
                 OrdenBibliotecaOption.VALORACION -> (a.valoracion ?: 0).compareTo(b.valoracion ?: 0)
-                OrdenBibliotecaOption.PAGINAS -> (a.paginas ?: 0).compareTo(b.paginas ?: 0) // Usa 'paginas'
+                OrdenBibliotecaOption.PAGINAS -> (a.paginas ?: 0).compareTo(b.paginas ?: 0)
             }
             if (filtros.ordenAscendente) comparacion else -comparacion
         }

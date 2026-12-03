@@ -54,6 +54,7 @@ import eus.julen.nootbook.ui.theme.EstadoPausa
 import eus.julen.nootbook.ui.theme.EstadoPendiente
 import eus.julen.nootbook.ui.theme.EstadoTerminado
 import eus.julen.nootbook.ui.theme.NootBookBlue
+import eus.julen.nootbook.ui.theme.NootBookGold
 import eus.julen.nootbook.ui.theme.NootBookInk
 import eus.julen.nootbook.ui.theme.NootBookMuted
 import eus.julen.nootbook.ui.theme.NootBookPaper
@@ -62,7 +63,7 @@ import eus.julen.nootbook.ui.theme.NootBookWhite
 import eus.julen.nootbook.ui.viewmodels.EstadoOption
 import eus.julen.nootbook.ui.viewmodels.FiltroBibliotecaState
 import eus.julen.nootbook.ui.viewmodels.OrdenBibliotecaOption
-import eus.julen.nootbook.ui.viewmodels.ValoracionOption
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -89,11 +90,10 @@ fun FiltroBibliotecaBottomSheet(
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
         ) {
-
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -103,12 +103,13 @@ fun FiltroBibliotecaBottomSheet(
                         color = NootBookInk
                     )
 
-                    if (state.totalFiltrosActivos > 0){
+                    if (state.totalFiltrosActivos > 0) {
                         Spacer(modifier = Modifier.width(10.dp))
-                        Box(modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xFFF3E7C4))
-                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color(0xFFF3E7C4))
+                                .padding(horizontal = 10.dp, vertical = 4.dp)
                         ) {
                             Text(
                                 text = "${state.totalFiltrosActivos} activos",
@@ -128,6 +129,7 @@ fun FiltroBibliotecaBottomSheet(
                     )
                 }
             }
+
             Column(
                 modifier = Modifier
                     .weight(1f, fill = false)
@@ -149,7 +151,6 @@ fun FiltroBibliotecaBottomSheet(
                             EstadoOption.TERMINADO -> EstadoTerminado
                             EstadoOption.ABANDONADO -> EstadoAbandonado
                             EstadoOption.PENDIENTE -> EstadoPendiente
-
                         }
 
                         FilterChip(
@@ -179,27 +180,57 @@ fun FiltroBibliotecaBottomSheet(
                 }
 
                 // --- VALORACIÓN ---
-                SeccionTitulo("VALORACIÓN")
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    ValoracionOption.entries.forEach { opcion ->
-                        val isSelected = state.valoracionSeleccionada == opcion
-                        FilterChip(
-                            selected = isSelected,
-                            onClick = {
-                                state = state.copy(valoracionSeleccionada = if (isSelected) null else opcion)
-                            },
-                            label = { Text(opcion.label, fontSize = 13.sp) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = NootBookWhite,
-                                labelColor = NootBookInk,
-                                selectedContainerColor = NootBookBlue,
-                                selectedLabelColor = NootBookWhite
+                val valoracionActual = state.valoracionSeleccionada ?: 0f
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        SeccionTitulo("VALORACIÓN MÍNIMA")
+
+                        if (valoracionActual > 0f) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = "${String.format(Locale("es", "ES"), "%.1f", valoracionActual)} ★ o más",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = NootBookGold
+                                )
+                                Text(
+                                    text = "Quitar",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = NootBookMuted,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .clickable {
+                                            state = state.copy(valoracionSeleccionada = null)
+                                        }
+                                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                                )
+                            }
+                        } else {
+                            Text(
+                                text = "Cualquiera",
+                                fontSize = 12.sp,
+                                color = NootBookMuted
                             )
-                        )
+                        }
                     }
+
+                    SelectorValoracionEstrellas(
+                        valoracion = valoracionActual,
+                        onValoracionChange = { nueva ->
+                            state = state.copy(
+                                valoracionSeleccionada = if (nueva <= 0f) null else nueva
+                            )
+                        },
+                        starSize = 34.dp
+                    )
                 }
 
                 // --- GÉNERO ---
@@ -427,5 +458,3 @@ private fun obtenerTextoSentidoOrden(opcion: OrdenBibliotecaOption, ascendente: 
         }
     }
 }
-
-

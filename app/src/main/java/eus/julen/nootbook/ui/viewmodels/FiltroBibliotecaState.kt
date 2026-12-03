@@ -27,7 +27,7 @@ enum class OrdenBibliotecaOption(val label: String) {
 data class FiltroBibliotecaState(
     val busquedaQuery: String = "",
     val estadosSeleccionados: Set<EstadoOption> = emptySet(),
-    val valoracionSeleccionada: ValoracionOption? = null,
+    val valoracionSeleccionada: Float? = null,
     val generosSeleccionados: Set<String> = emptySet(),
     val idiomasSeleccionados: Set<String> = emptySet(),
     val anosSeleccionados: Set<Int> = emptySet(),

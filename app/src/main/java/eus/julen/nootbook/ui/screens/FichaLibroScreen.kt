@@ -5,8 +5,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,13 +26,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.StarHalf
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Schedule
@@ -47,11 +40,9 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -59,12 +50,12 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,9 +65,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -90,12 +79,17 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import eus.julen.nootbook.data.local.entity.Libro
 import eus.julen.nootbook.ui.components.NotaCard
+import eus.julen.nootbook.ui.components.SelectorValoracionEstrellas
+import eus.julen.nootbook.ui.components.TopBar
+import eus.julen.nootbook.ui.components.TopBarType
+import eus.julen.nootbook.ui.components.obtenerTextoValoracion
 import eus.julen.nootbook.ui.theme.EstadoAbandonado
 import eus.julen.nootbook.ui.theme.EstadoLeyendo
 import eus.julen.nootbook.ui.theme.EstadoPausa
 import eus.julen.nootbook.ui.theme.EstadoPendiente
 import eus.julen.nootbook.ui.theme.EstadoTerminado
 import eus.julen.nootbook.ui.theme.NootBookBlue
+import eus.julen.nootbook.ui.theme.NootBookGold
 import eus.julen.nootbook.ui.theme.NootBookInk
 import eus.julen.nootbook.ui.theme.NootBookMuted
 import eus.julen.nootbook.ui.theme.NootBookPaper
@@ -109,13 +103,9 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.TimeUnit
-import kotlin.math.roundToInt
 
-private val GoldStar = Color(0xFFB38628)
 private val GoldBadgeBg = Color(0xFFECE0B8)
-private val EmptyStar = Color(0xFFDDD6C8)
 private val DangerRed = Color(0xFFC04A3E)
-private val FavoritoHeart = Color(0xFF7B4B3A)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -134,6 +124,7 @@ fun FichaLibroScreen(
     var mostrarSelectorValoracion by remember { mutableStateOf(false) }
     var mostrarEditorResena by remember { mutableStateOf(false) }
     var sinopsisExpandida by remember { mutableStateOf(false) }
+    var sinopsisTieneOverflow by remember { mutableStateOf(false) }
 
     if (uiState.isLoading) {
         Box(
@@ -167,80 +158,49 @@ fun FichaLibroScreen(
             .fillMaxSize()
             .background(NootBookPaper)
     ) {
-        // --- BARRA SUPERIOR ---
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBackClick) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Volver",
-                    tint = NootBookInk
+        // --- BARRA SUPERIOR (TopBarType.SECONDARY) ---
+        TopBar(
+            type = TopBarType.SECONDARY,
+            showTitle = false,
+            isFavorite = libro.favorito,
+            onBackClick = onBackClick,
+            onFavoriteClick = { viewModel.alternarFavoritoLibro() },
+            onMenuClick = { menuExpanded = true },
+            menuExpanded = menuExpanded,
+            onDismissMenu = { menuExpanded = false },
+            menuContent = {
+                DropdownMenuItem(
+                    text = { Text("Editar", color = NootBookInk, fontWeight = FontWeight.Medium) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Outlined.Edit,
+                            contentDescription = null,
+                            tint = NootBookInk,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    },
+                    onClick = {
+                        menuExpanded = false
+                        onEditarLibroClick(libro.id)
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text("Borrar", color = DangerRed, fontWeight = FontWeight.Medium) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Outlined.Delete,
+                            contentDescription = null,
+                            tint = DangerRed,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    },
+                    onClick = {
+                        menuExpanded = false
+                        mostrarDialogoBorrar = true
+                    }
                 )
             }
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { viewModel.alternarFavoritoLibro() }) {
-                    Icon(
-                        imageVector = if (libro.favorito) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                        contentDescription = "Favorito",
-                        tint = if (libro.favorito) FavoritoHeart else NootBookMuted
-                    )
-                }
-
-                Box {
-                    IconButton(onClick = { menuExpanded = true }) {
-                        Icon(
-                            imageVector = Icons.Default.MoreHoriz,
-                            contentDescription = "Más opciones",
-                            tint = NootBookInk
-                        )
-                    }
-
-                    DropdownMenu(
-                        expanded = menuExpanded,
-                        onDismissRequest = { menuExpanded = false },
-                        containerColor = NootBookWhite,
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        DropdownMenuItem(
-                            text = { Text("Editar", color = NootBookInk, fontWeight = FontWeight.Medium) },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Outlined.Edit,
-                                    contentDescription = null,
-                                    tint = NootBookInk,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            },
-                            onClick = {
-                                menuExpanded = false
-                                onEditarLibroClick(libro.id)
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("Borrar", color = DangerRed, fontWeight = FontWeight.Medium) },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Outlined.Delete,
-                                    contentDescription = null,
-                                    tint = DangerRed,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            },
-                            onClick = {
-                                menuExpanded = false
-                                mostrarDialogoBorrar = true
-                            }
-                        )
-                    }
-                }
-            }
-        }
+        )
 
         // --- CONTENIDO DESPLAZABLE ---
         Column(
@@ -375,10 +335,15 @@ fun FichaLibroScreen(
                         lineHeight = 20.sp,
                         color = if (libro.sinopsis.isNullOrBlank()) NootBookMuted else NootBookInk,
                         maxLines = if (sinopsisExpandida) Int.MAX_VALUE else 4,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        onTextLayout = { layoutResult ->
+                            if (!sinopsisExpandida) {
+                                sinopsisTieneOverflow = layoutResult.hasVisualOverflow
+                            }
+                        }
                     )
 
-                    if (!libro.sinopsis.isNullOrBlank() && libro.sinopsis.length > 130) {
+                    if (!libro.sinopsis.isNullOrBlank() && (sinopsisTieneOverflow || sinopsisExpandida)) {
                         Text(
                             text = if (sinopsisExpandida) "Leer menos" else "Leer más",
                             fontSize = 13.sp,
@@ -659,7 +624,7 @@ private fun RatingBadgePill(
         Icon(
             imageVector = Icons.Default.Star,
             contentDescription = null,
-            tint = GoldStar,
+            tint = NootBookGold,
             modifier = Modifier.size(16.dp)
         )
 
@@ -845,12 +810,14 @@ private fun ValoracionBottomSheet(
     onValoracionChanged: (Float?) -> Unit,
     onQuitarValoracion: () -> Unit
 ) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var ratingActual by remember(valoracionInicial) {
         mutableFloatStateOf(valoracionInicial ?: 0f)
     }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        sheetState = sheetState,
         containerColor = NootBookWhite
     ) {
         Column(
@@ -888,7 +855,7 @@ private fun ValoracionBottomSheet(
                 text = if (ratingActual > 0f) obtenerTextoValoracion(ratingActual) else "Sin valorar",
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
-                color = if (ratingActual > 0f) GoldStar else NootBookMuted
+                color = if (ratingActual > 0f) NootBookGold else NootBookMuted
             )
 
             Text(
@@ -915,111 +882,6 @@ private fun ValoracionBottomSheet(
                 )
             }
         }
-    }
-}
-
-@Composable
-fun SelectorValoracionEstrellas(
-    valoracion: Float,
-    onValoracionChange: (Float) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    var anchoTotalPx by remember { mutableFloatStateOf(0f) }
-    val valoracionActual by rememberUpdatedState(valoracion)
-    val onChangeActual by rememberUpdatedState(onValoracionChange)
-
-    fun calcularValoracionPorArrastre(posX: Float): Float {
-        if (anchoTotalPx <= 0f) return 0f
-        val proporcion = (posX / anchoTotalPx).coerceIn(0f, 1f)
-        return ((proporcion * 10f).roundToInt() / 2f).coerceIn(0f, 5f)
-    }
-
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier
-            .onSizeChanged { anchoTotalPx = it.width.toFloat() }
-            .pointerInput(Unit) {
-                detectHorizontalDragGestures { change, _ ->
-                    change.consume()
-                    val nueva = calcularValoracionPorArrastre(change.position.x)
-                    if (nueva != valoracionActual) {
-                        onChangeActual(nueva)
-                    }
-                }
-            }
-    ) {
-        for (i in 1..5) {
-            val estadoEstrella = when {
-                valoracionActual >= i -> 1f
-                valoracionActual >= i - 0.5f -> 0.5f
-                else -> 0f
-            }
-
-            Box(
-                modifier = Modifier.pointerInput(i) {
-                    detectTapGestures {
-                        val nuevaValoracion = when (valoracionActual) {
-                            i.toFloat() -> i - 0.5f        // 2.º toque: media estrella
-                            i - 0.5f -> (i - 1).toFloat()  // 3.º toque: vacía esa estrella (en la 1.ª pasa a 0.0)
-                            else -> i.toFloat()            // 1.º toque: estrella entera
-                        }
-                        onChangeActual(nuevaValoracion)
-                    }
-                }
-            ) {
-                EstrellaMediaInteractiva(llenado = estadoEstrella)
-            }
-        }
-    }
-}
-
-@Composable
-private fun EstrellaMediaInteractiva(llenado: Float) {
-    Box(modifier = Modifier.size(38.dp)) {
-        // 1. Base siempre visible: estrella completa en gris
-        Icon(
-            imageVector = Icons.Default.Star,
-            contentDescription = null,
-            tint = EmptyStar,
-            modifier = Modifier.fillMaxSize()
-        )
-
-        // 2. Superposición dorada sin deformar ni encoger el icono
-        when {
-            llenado >= 1f -> {
-                Icon(
-                    imageVector = Icons.Default.Star,
-                    contentDescription = null,
-                    tint = GoldStar,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-            llenado >= 0.5f -> {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.StarHalf,
-                    contentDescription = null,
-                    tint = GoldStar,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-        }
-    }
-}
-
-private fun obtenerTextoValoracion(estrellas: Float): String {
-    return when {
-        estrellas <= 0f -> "Sin valorar"
-        estrellas <= 0.5f -> "Megamierdón"
-        estrellas <= 1.0f -> "Mierdón"
-        estrellas <= 1.5f -> "Pochete"
-        estrellas <= 2.0f -> "Malillo"
-        estrellas <= 2.5f -> "Meh"
-        estrellas <= 3.0f -> "Bien"
-        estrellas <= 3.5f -> "Bueno"
-        estrellas <= 4.0f -> "Muy bueno"
-        estrellas <= 4.5f -> "Lo cambia todo"
-        else -> "Masterpiece"
     }
 }
 
