@@ -1,4 +1,3 @@
-
 package eus.julen.nootbook.ui.viewmodels
 
 import androidx.lifecycle.ViewModel
@@ -6,13 +5,13 @@ import androidx.lifecycle.viewModelScope
 import eus.julen.nootbook.data.local.entity.Libro
 import eus.julen.nootbook.data.local.relation.NotaConLibro
 import eus.julen.nootbook.data.repository.LibroRepository
+import eus.julen.nootbook.data.repository.NotaActions
 import eus.julen.nootbook.data.repository.NotaRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import eus.julen.nootbook.data.repository.NotaActions
 
 class HomeViewModel(
     private val notaRepository: NotaRepository,
@@ -85,6 +84,12 @@ class HomeViewModel(
         }
     }
 
+    fun borrarNota(notaId: Int) {
+        viewModelScope.launch {
+            notaActions.borrarNota(notaId)
+        }
+    }
+
     fun registrarSesion(
         libro: Libro,
         nuevoProgreso: Int,
@@ -93,6 +98,13 @@ class HomeViewModel(
         viewModelScope.launch {
             val ahora = System.currentTimeMillis()
             val esPorCapitulos = libro.tipoProgreso.equals("CAPITULOS", ignoreCase = true)
+            val yaEstabaTerminado = libro.estado.equals("TERMINADO", ignoreCase = true)
+
+            val nuevasLecturas = when {
+                marcarTerminado && !yaEstabaTerminado -> libro.lecturasCount + 1
+                marcarTerminado && libro.lecturasCount == 0 -> 1
+                else -> libro.lecturasCount
+            }
 
             val libroActualizado = if (esPorCapitulos) {
                 val total = libro.totalCapitulos ?: 0
@@ -104,6 +116,7 @@ class HomeViewModel(
                 libro.copy(
                     capituloActual = capituloFinal,
                     estado = if (marcarTerminado) "TERMINADO" else "LEYENDO",
+                    lecturasCount = nuevasLecturas,
                     fechaInicio = libro.fechaInicio ?: ahora,
                     fechaFin = if (marcarTerminado) (libro.fechaFin ?: ahora) else null,
                     ultimaLectura = ahora
@@ -118,6 +131,7 @@ class HomeViewModel(
                 libro.copy(
                     paginaActual = paginaFinal,
                     estado = if (marcarTerminado) "TERMINADO" else "LEYENDO",
+                    lecturasCount = nuevasLecturas,
                     fechaInicio = libro.fechaInicio ?: ahora,
                     fechaFin = if (marcarTerminado) (libro.fechaFin ?: ahora) else null,
                     ultimaLectura = ahora

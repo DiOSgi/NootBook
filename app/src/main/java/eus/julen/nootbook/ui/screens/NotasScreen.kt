@@ -23,9 +23,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Casino
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -35,13 +32,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -53,10 +46,10 @@ import eus.julen.nootbook.ui.components.EmptyStateCard
 import eus.julen.nootbook.ui.components.FiltrosNotasBottomSheet
 import eus.julen.nootbook.ui.components.NotaCard
 import eus.julen.nootbook.ui.theme.NootBookBlue
-import eus.julen.nootbook.ui.theme.NootBookRed
 import eus.julen.nootbook.ui.theme.NootBookInk
 import eus.julen.nootbook.ui.theme.NootBookMuted
 import eus.julen.nootbook.ui.theme.NootBookPaper
+import eus.julen.nootbook.ui.theme.NootBookRed
 import eus.julen.nootbook.ui.theme.NootBookSage
 import eus.julen.nootbook.ui.theme.NootBookWhite
 import eus.julen.nootbook.ui.viewmodels.AppViewModelProvider
@@ -69,12 +62,10 @@ fun NotasScreen(
     viewModel: NotasViewModel = viewModel(factory = AppViewModelProvider.Factory),
     onNotaClick: (Int) -> Unit = {},
     onAddNotaClick: () -> Unit = {},
-    onEditarNotaClick: (Int) -> Unit = {},
-    onBorrarNotaClick: (Int) -> Unit = {}
+    onEditarNotaClick: (Int) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val sheetState = rememberModalBottomSheetState()
-    var notaIdPendienteBorrar by remember { mutableStateOf<Int?>(null) }
     val filtros = uiState.filtrosState
     val soloFavoritas = filtros.soloFavoritas
     val hayFiltrosOBusqueda = uiState.busquedaQuery.isNotBlank() || filtros.totalFiltrosActivos > 0
@@ -209,7 +200,6 @@ fun NotasScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        //Contenido de notitas muejeje
         if (uiState.listaNotas.isEmpty()) {
             Box(
                 modifier = Modifier
@@ -224,7 +214,7 @@ fun NotasScreen(
                         "Tus notas están vacías"
                     },
                     description = if (hayFiltrosOBusqueda) {
-                        "No encontramos ningúna nota que coincida con tus criterios."
+                        "No encontramos ninguna nota que coincida con tus criterios."
                     } else {
                         "¡Añade tu primera nota si algo te ha llamado la atención leyendo!"
                     },
@@ -238,7 +228,7 @@ fun NotasScreen(
                             viewModel.onBusquedaChanged("")
                             viewModel.restablecerFiltros()
                         } else {
-                        //Enviar al escritor de notas
+                            onAddNotaClick()
                         }
                     }
                 )
@@ -258,11 +248,12 @@ fun NotasScreen(
                         onTickClick = { viewModel.incrementarLecturas(item) },
                         onFavoritoClick = { viewModel.alternarFavorito(item) },
                         onEditClick = { onEditarNotaClick(item.nota.id) },
-                        onDeleteClick = { notaIdPendienteBorrar = item.nota.id },
+                        onDeleteClick = { viewModel.borrarNota(item.nota.id) }
                     )
                 }
             }
         }
+
         if (uiState.mostrarBottomSheetFiltros) {
             FiltrosNotasBottomSheet(
                 sheetState = sheetState,
@@ -277,44 +268,5 @@ fun NotasScreen(
                 }
             )
         }
-    }
-    notaIdPendienteBorrar?.let { notaId ->
-        AlertDialog(
-            onDismissRequest = { notaIdPendienteBorrar = null },
-            containerColor = NootBookWhite,
-            title = {
-                Text(
-                    text = "Borrar nota",
-                    fontWeight = FontWeight.Bold,
-                    color = NootBookInk
-                )
-            },
-            text = {
-                Text(
-                    text = "¿Seguro que quieres eliminar esta nota? Esta acción no se puede deshacer.",
-                    color = NootBookInk
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        notaIdPendienteBorrar = null
-                        viewModel.borrarNota(notaId)
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = NootBookRed
-                    )
-                ) {
-                    Text("Borrar", color = NootBookWhite)
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { notaIdPendienteBorrar = null }
-                ) {
-                    Text("Cancelar", color = NootBookMuted)
-                }
-            }
-        )
     }
 }

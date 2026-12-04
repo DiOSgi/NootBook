@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -23,9 +24,11 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -33,6 +36,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,15 +61,15 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import eus.julen.nootbook.data.local.relation.NotaConLibro
+import eus.julen.nootbook.ui.theme.NootBookBlue
+import eus.julen.nootbook.ui.theme.NootBookInk
+import eus.julen.nootbook.ui.theme.NootBookMuted
+import eus.julen.nootbook.ui.theme.NootBookRed
+import eus.julen.nootbook.ui.theme.NootBookWhite
 import eus.julen.nootbook.ui.theme.TagCita
 import eus.julen.nootbook.ui.theme.TagPensamiento
 import eus.julen.nootbook.ui.theme.TagPregunta
 import eus.julen.nootbook.ui.theme.TagResumen
-import eus.julen.nootbook.ui.theme.NootBookBlue
-import eus.julen.nootbook.ui.theme.NootBookRed
-import eus.julen.nootbook.ui.theme.NootBookInk
-import eus.julen.nootbook.ui.theme.NootBookMuted
-import eus.julen.nootbook.ui.theme.NootBookWhite
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -101,9 +105,10 @@ fun NotaCard(
     onEditClick: (() -> Unit)? = null,
     onDeleteClick: (() -> Unit)? = null
 ) {
-    var menuExpanded by remember { mutableStateOf(false) }
     val nota = notaConLibro.nota
     val libro = notaConLibro.libro
+    var menuExpanded by remember(nota.id) { mutableStateOf(false) }
+    var mostrarConfirmacionBorrar by remember(nota.id) { mutableStateOf(false) }
 
     val fechaFormateada = SimpleDateFormat("d MMM yyyy", Locale.forLanguageTag("es-ES"))
         .format(Date(nota.creadoEn))
@@ -150,7 +155,6 @@ fun NotaCard(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Miniatura de portada del libro
                     Box(
                         modifier = Modifier
                             .size(width = 36.dp, height = 48.dp)
@@ -198,7 +202,6 @@ fun NotaCard(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // Fecha
                 Text(
                     text = fechaFormateada,
                     fontSize = 12.sp,
@@ -207,7 +210,6 @@ fun NotaCard(
 
                 Spacer(modifier = Modifier.height(6.dp))
 
-                // Contenido
                 Text(
                     text = nota.contenido,
                     style = MaterialTheme.typography.bodyMedium,
@@ -216,7 +218,7 @@ fun NotaCard(
                     lineHeight = 20.sp
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 // Barra de Acciones Inferior
                 Row(
@@ -224,17 +226,17 @@ fun NotaCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    // Izquierda: Tick, Favorito, Copiar, Comentarios
+                    // Izquierda: Tick, Favorito, Copiar
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
-                                .clip(RoundedCornerShape(4.dp))
+                                .clip(RoundedCornerShape(6.dp))
                                 .clickable { onTickClick() }
-                                .padding(vertical = 4.dp, horizontal = 2.dp)
+                                .padding(vertical = 4.dp, horizontal = 4.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Check,
@@ -251,58 +253,77 @@ fun NotaCard(
                             )
                         }
 
-                        Icon(
-                            imageVector = if (nota.favorito) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                            contentDescription = "Favorito",
-                            tint = if (nota.favorito) NootBookRed else NootBookMuted,
+                        Box(
                             modifier = Modifier
-                                .size(18.dp)
+                                .clip(CircleShape)
                                 .clickable { onFavoritoClick() }
-                        )
-
-                        if (onCopyClick != null) {
+                                .padding(6.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
                             Icon(
-                                imageVector = Icons.Default.ContentCopy,
-                                contentDescription = "Copiar texto",
-                                tint = NootBookMuted,
-                                modifier = Modifier
-                                    .size(18.dp)
-                                    .clickable { onCopyClick() }
+                                imageVector = if (nota.favorito) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                contentDescription = "Favorito",
+                                tint = if (nota.favorito) NootBookRed else NootBookMuted,
+                                modifier = Modifier.size(18.dp)
                             )
                         }
 
-                        /*Icon(
-                            imageVector = Icons.Outlined.ChatBubbleOutline,
-                            contentDescription = "Comentarios",
-                            tint = NootBookMuted,
-                            modifier = Modifier.size(18.dp)
-                        )*/
+                        if (onCopyClick != null) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .clickable { onCopyClick() }
+                                    .padding(6.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.ContentCopy,
+                                    contentDescription = "Copiar texto",
+                                    tint = NootBookMuted,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
                     }
 
                     // Derecha: Compartir, Opciones
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Share,
-                            contentDescription = "Compartir",
-                            tint = NootBookMuted,
-                            modifier = Modifier
-                                .size(18.dp)
-                                .clickable { onShareClick?.invoke() }
-                        )
+                        if (onShareClick != null) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .clickable { onShareClick() }
+                                    .padding(6.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Share,
+                                    contentDescription = "Compartir",
+                                    tint = NootBookMuted,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
 
                         if (onEditClick != null || onDeleteClick != null) {
                             Box {
-                                Icon(
-                                    imageVector = Icons.Default.MoreHoriz,
-                                    contentDescription = "Más opciones",
-                                    tint = NootBookMuted,
+                                Box(
                                     modifier = Modifier
-                                        .size(18.dp)
+                                        .clip(CircleShape)
                                         .clickable { menuExpanded = true }
-                                )
+                                        .padding(6.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.MoreHoriz,
+                                        contentDescription = "Más opciones",
+                                        tint = NootBookMuted,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
 
                                 DropdownMenu(
                                     expanded = menuExpanded,
@@ -353,7 +374,7 @@ fun NotaCard(
                                             },
                                             onClick = {
                                                 menuExpanded = false
-                                                onDeleteClick()
+                                                mostrarConfirmacionBorrar = true
                                             }
                                         )
                                     }
@@ -384,5 +405,45 @@ fun NotaCard(
                 )
             }
         }
+    }
+
+    if (mostrarConfirmacionBorrar && onDeleteClick != null) {
+        AlertDialog(
+            onDismissRequest = { mostrarConfirmacionBorrar = false },
+            containerColor = NootBookWhite,
+            title = {
+                Text(
+                    text = "Borrar nota",
+                    fontWeight = FontWeight.Bold,
+                    color = NootBookInk
+                )
+            },
+            text = {
+                Text(
+                    text = "¿Seguro que quieres eliminar esta nota? Esta acción no se puede deshacer.",
+                    color = NootBookInk
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        mostrarConfirmacionBorrar = false
+                        onDeleteClick()
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = NootBookRed
+                    )
+                ) {
+                    Text("Borrar", color = NootBookWhite)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { mostrarConfirmacionBorrar = false }
+                ) {
+                    Text("Cancelar", color = NootBookMuted)
+                }
+            }
+        )
     }
 }

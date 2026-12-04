@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Delete
@@ -53,6 +54,7 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -115,15 +117,13 @@ fun FichaLibroScreen(
     onBackClick: () -> Unit = {},
     onEditarLibroClick: (Int) -> Unit = {},
     onAddNotaLibroClick: (Int) -> Unit = {},
-    onEditarNotaClick: (Int) -> Unit = {},
-    onBorrarNotaClick: (Int) -> Unit = {}
+    onEditarNotaClick: (Int) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val libro = uiState.libro
 
     var menuExpanded by remember { mutableStateOf(false) }
     var mostrarDialogoBorrar by remember { mutableStateOf(false) }
-    var notaIdPendienteBorrar by remember { mutableStateOf<Int?>(null) }
     var mostrarSelectorValoracion by remember { mutableStateOf(false) }
     var mostrarEditorResena by remember { mutableStateOf(false) }
     var sinopsisExpandida by remember { mutableStateOf(false) }
@@ -154,6 +154,8 @@ fun FichaLibroScreen(
     }
 
     val esTerminado = libro.estado.equals("TERMINADO", ignoreCase = true)
+    val lecturasReales = maxOf(libro.lecturasCount, if (esTerminado) 1 else 0)
+    val yaLeido = esTerminado || lecturasReales > 0
     val estrellasActuales = libro.valoracion?.let { it / 2f }
 
     Column(
@@ -214,7 +216,7 @@ fun FichaLibroScreen(
                 .padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // 1. CABECERA DEL LIBRO (Portada + Título + Chips + Valoración)
+            // 1. CABECERA DEL LIBRO (Portada + Título + Chips + Tick de lecturas + Valoración)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -261,8 +263,16 @@ fun FichaLibroScreen(
                         }
                     }
 
-                    // Píldora de valoración (visible en libros terminados o si ya tiene valoración)
-                    if (esTerminado || estrellasActuales != null) {
+                    // Tick de lecturas completadas + botón de relectura
+                    LecturasTickRow(
+                        lecturasCount = lecturasReales,
+                        esTerminado = esTerminado,
+                        onTickClick = { viewModel.marcarLeidoOIncrementar() },
+                        onReleerClick = { viewModel.iniciarRelectura() }
+                    )
+
+                    // Píldora de valoración (visible si ya se ha leído alguna vez o tiene valoración)
+                    if (yaLeido || estrellasActuales != null) {
                         RatingBadgePill(
                             estrellas = estrellasActuales,
                             onClick = { mostrarSelectorValoracion = true }
@@ -361,8 +371,8 @@ fun FichaLibroScreen(
                 }
             }
 
-            // 4. SECCIÓN DE RESEÑA (Solo si el libro está TERMINADO)
-            if (esTerminado) {
+            // 4. SECCIÓN DE RESEÑA (Visible si ya se ha terminado al menos una vez)
+            if (yaLeido) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "RESEÑA",
@@ -394,8 +404,8 @@ fun FichaLibroScreen(
                 }
             }
 
-            // 5. TARJETA DE FECHAS (3 columnas si Terminado, 2 columnas si Leyendo/En curso)
-            FechasResumenCard(libro = libro)
+            // 5. TARJETA DE FECHAS
+            FechasResumenCard(libro = libro, lecturasReales = lecturasReales)
 
             // 6. NOTAS DE ESTE LIBRO
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -411,61 +421,20 @@ fun FichaLibroScreen(
                     onClick = { onAddNotaLibroClick(libro.id) }
                 )
 
-
                 uiState.notas.forEach { notaItem ->
-                    NotaCard(
-                        notaConLibro = notaItem,
-                        onTickClick = { viewModel.incrementarLecturasNota(notaItem) },
-                        onFavoritoClick = { viewModel.alternarFavoritoNota(notaItem) },
-                        onEditClick = { onEditarNotaClick(notaItem.nota.id) },
-                        onDeleteClick = { notaIdPendienteBorrar = notaItem.nota.id }
-                    )
+                    key(notaItem.nota.id) {
+                        NotaCard(
+                            notaConLibro = notaItem,
+                            onTickClick = { viewModel.incrementarLecturasNota(notaItem) },
+                            onFavoritoClick = { viewModel.alternarFavoritoNota(notaItem) },
+                            onEditClick = { onEditarNotaClick(notaItem.nota.id) },
+                            onDeleteClick = { viewModel.borrarNota(notaItem.nota.id) }
+                        )
+                    }
                 }
             }
         }
     }
-
-    // --- DIÁLOGO DE CONFIRMACIÓN PARA BORRAR UNA NOTA ---
-    notaIdPendienteBorrar?.let { notaId ->
-        AlertDialog(
-            onDismissRequest = { notaIdPendienteBorrar = null },
-            containerColor = NootBookWhite,
-            title = {
-                Text(
-                    text = "Borrar nota",
-                    fontWeight = FontWeight.Bold,
-                    color = NootBookInk
-                )
-            },
-            text = {
-                Text(
-                    text = "¿Seguro que quieres eliminar esta nota? Esta acción no se puede deshacer.",
-                    color = NootBookInk
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        notaIdPendienteBorrar = null
-                        onBorrarNotaClick(notaId)
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = DangerRed
-                    )
-                ) {
-                    Text("Borrar", color = NootBookWhite)
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { notaIdPendienteBorrar = null }
-                ) {
-                    Text("Cancelar", color = NootBookMuted)
-                }
-            }
-        )
-    }
-
 
     // --- BOTTOM SHEET: SELECTOR DE VALORACIÓN (MEDIAS ESTRELLAS) ---
     if (mostrarSelectorValoracion) {
@@ -531,7 +500,7 @@ fun FichaLibroScreen(
         )
     }
 
-    // --- DIÁLOGO DE CONFIRMACIÓN DE BORRADO ---
+    // --- DIÁLOGO DE CONFIRMACIÓN DE BORRADO DE LIBRO ---
     if (mostrarDialogoBorrar) {
         AlertDialog(
             onDismissRequest = { mostrarDialogoBorrar = false },
@@ -566,6 +535,80 @@ fun FichaLibroScreen(
                 }
             }
         )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LecturasTickRow(
+    lecturasCount: Int,
+    esTerminado: Boolean,
+    onTickClick: () -> Unit,
+    onReleerClick: () -> Unit
+) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        val pillBg = if (lecturasCount > 0) EstadoTerminado.copy(alpha = 0.14f) else NootBookWhite
+        val contentColor = if (lecturasCount > 0) EstadoTerminado else NootBookBlue
+
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(10.dp))
+                .background(pillBg)
+                .border(
+                    width = 1.dp,
+                    color = if (lecturasCount > 0) EstadoTerminado.copy(alpha = 0.4f) else NootBookSage.copy(alpha = 0.6f),
+                    shape = RoundedCornerShape(10.dp)
+                )
+                .clickable(onClick = onTickClick)
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Check,
+                contentDescription = "Marcar lectura",
+                tint = contentColor,
+                modifier = Modifier.size(15.dp)
+            )
+            Text(
+                text = when (lecturasCount) {
+                    0 -> "Marcar leído"
+                    1 -> "Leído 1 vez"
+                    else -> "Leído $lecturasCount veces"
+                },
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = contentColor
+            )
+        }
+
+        if (esTerminado) {
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(NootBookBlue.copy(alpha = 0.1f))
+                    .clickable(onClick = onReleerClick)
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Refresh,
+                    contentDescription = "Releer libro",
+                    tint = NootBookBlue,
+                    modifier = Modifier.size(15.dp)
+                )
+                Text(
+                    text = "Releer",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = NootBookBlue
+                )
+            }
+        }
     }
 }
 
@@ -707,7 +750,10 @@ private fun RatingBadgePill(
 }
 
 @Composable
-private fun FechasResumenCard(libro: Libro) {
+private fun FechasResumenCard(
+    libro: Libro,
+    lecturasReales: Int
+) {
     val esTerminado = libro.estado.equals("TERMINADO", ignoreCase = true)
 
     Card(
@@ -769,6 +815,15 @@ private fun FechasResumenCard(libro: Libro) {
                     subtitulo = formatearTiempoRelativo(ultima),
                     modifier = Modifier.weight(1f)
                 )
+                if (lecturasReales > 0) {
+                    VerticalDivider(color = NootBookSage.copy(alpha = 0.5f))
+                    ColumnaFechaItem(
+                        etiqueta = "LECTURAS",
+                        valor = "${lecturasReales}x",
+                        subtitulo = "Releyendo",
+                        modifier = Modifier.weight(0.9f)
+                    )
+                }
             }
         }
     }

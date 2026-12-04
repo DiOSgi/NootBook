@@ -1,4 +1,3 @@
-
 package eus.julen.nootbook.ui.viewmodels
 
 import androidx.lifecycle.SavedStateHandle
@@ -7,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import eus.julen.nootbook.data.local.entity.Libro
 import eus.julen.nootbook.data.local.relation.NotaConLibro
 import eus.julen.nootbook.data.repository.LibroRepository
+import eus.julen.nootbook.data.repository.NotaActions
 import eus.julen.nootbook.data.repository.NotaRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
-import eus.julen.nootbook.data.repository.NotaActions
 
 data class FichaLibroUiState(
     val libro: Libro? = null,
@@ -54,6 +53,67 @@ class FichaLibroViewModel(
         viewModelScope.launch {
             libroRepository.actualizarLibro(
                 libro.copy(favorito = !libro.favorito)
+            )
+        }
+    }
+
+    /**
+     * Si el libro aún no se había terminado, lo marca como TERMINADO (1 lectura).
+     * Si ya tiene lecturas previas, suma +1 al contador de lecturas.
+     */
+    fun marcarLeidoOIncrementar() {
+        val libro = uiState.value.libro ?: return
+        val ahora = System.currentTimeMillis()
+        val esTerminado = libro.estado.equals("TERMINADO", ignoreCase = true)
+        val lecturasActuales = maxOf(libro.lecturasCount, if (esTerminado) 1 else 0)
+
+        viewModelScope.launch {
+            if (lecturasActuales == 0) {
+                val totalPags = libro.totalPaginas ?: libro.paginas ?: libro.paginaActual
+                val totalCaps = libro.totalCapitulos ?: libro.capituloActual
+                libroRepository.actualizarLibro(
+                    libro.copy(
+                        estado = "TERMINADO",
+                        lecturasCount = 1,
+                        paginaActual = if (totalPags > 0) totalPags else libro.paginaActual,
+                        capituloActual = if (totalCaps > 0) totalCaps else libro.capituloActual,
+                        fechaInicio = libro.fechaInicio ?: ahora,
+                        fechaFin = libro.fechaFin ?: ahora,
+                        ultimaLectura = ahora
+                    )
+                )
+            } else {
+                libroRepository.actualizarLibro(
+                    libro.copy(
+                        lecturasCount = lecturasActuales + 1,
+                        fechaFin = ahora,
+                        ultimaLectura = ahora
+                    )
+                )
+            }
+        }
+    }
+
+    /**
+     * Inicia una nueva vuelta de lectura poniendo el progreso a 0
+     * pero conservando el historial de lecturas completadas.
+     */
+    fun iniciarRelectura() {
+        val libro = uiState.value.libro ?: return
+        val ahora = System.currentTimeMillis()
+        val esTerminado = libro.estado.equals("TERMINADO", ignoreCase = true)
+        val lecturasPrevias = maxOf(libro.lecturasCount, if (esTerminado) 1 else 0)
+
+        viewModelScope.launch {
+            libroRepository.actualizarLibro(
+                libro.copy(
+                    estado = "LEYENDO",
+                    lecturasCount = lecturasPrevias,
+                    paginaActual = 0,
+                    capituloActual = 0,
+                    fechaInicio = ahora,
+                    ultimaLectura = ahora
+                )
             )
         }
     }
@@ -106,6 +166,12 @@ class FichaLibroViewModel(
     fun alternarFavoritoNota(item: NotaConLibro) {
         viewModelScope.launch {
             notaActions.alternarFavorito(item.nota)
+        }
+    }
+
+    fun borrarNota(notaId: Int) {
+        viewModelScope.launch {
+            notaActions.borrarNota(notaId)
         }
     }
 }

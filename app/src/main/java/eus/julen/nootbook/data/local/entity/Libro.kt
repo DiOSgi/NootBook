@@ -26,6 +26,7 @@ data class Libro(
     val enBusca: Boolean = false,
     val capituloActual: Int = 0,
     val paginaActual: Int = 0,
+    val lecturasCount: Int = 0,
 
     // Valoración y opinión personal
     val valoracion: Int? = null,

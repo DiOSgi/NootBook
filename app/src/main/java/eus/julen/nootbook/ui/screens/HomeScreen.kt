@@ -41,6 +41,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -67,7 +68,6 @@ import eus.julen.nootbook.ui.theme.NootBookSage
 import eus.julen.nootbook.ui.theme.NootBookWhite
 import eus.julen.nootbook.ui.viewmodels.AppViewModelProvider
 import eus.julen.nootbook.ui.viewmodels.HomeViewModel
-import androidx.compose.material3.AlertDialog
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -79,8 +79,7 @@ fun HomeScreen(
     onAddNotaLibroClick: (Int) -> Unit = {},
     onRegistrarSesionClick: (Libro) -> Unit = {},
     onEditarLibroClick: (Int) -> Unit = {},
-    onEditarNotaClick: (Int) -> Unit = {},
-    onBorrarNotaClick: (Int) -> Unit = {}
+    onEditarNotaClick: (Int) -> Unit = {}
 ) {
     val notasConLibro by viewModel.notasUiState.collectAsStateWithLifecycle()
     val librosLeyendo by viewModel.librosLeyendoUiState.collectAsStateWithLifecycle()
@@ -103,7 +102,6 @@ fun HomeScreen(
 
     var mostrarSelectorLibro by remember { mutableStateOf(false) }
     var libroParaSesion by remember { mutableStateOf<Libro?>(null) }
-    var notaIdPendienteBorrar by remember { mutableStateOf<Int?>(null) }
 
     val context = LocalContext.current
 
@@ -166,7 +164,6 @@ fun HomeScreen(
                 modifier = Modifier.padding(horizontal = 20.dp)
             )
         } else {
-            // Si entra un libro nuevo al principio de la lista, enfoca la primera tarjeta
             LaunchedEffect(librosLeyendo.firstOrNull()?.id) {
                 if (librosLeyendo.isNotEmpty() && pagerState.currentPage != 0) {
                     pagerState.scrollToPage(0)
@@ -192,7 +189,6 @@ fun HomeScreen(
                 )
             }
 
-            // Indicadores de página solo cuando hay 2 o más libros leyendo
             if (librosLeyendo.size > 1) {
                 Spacer(modifier = Modifier.height(10.dp))
                 Row(
@@ -280,14 +276,16 @@ fun HomeScreen(
                 )
             } else {
                 notasDelLibroActivo.take(3).forEach { item ->
-                    NotaCard(
-                        notaConLibro = item,
-                        onTickClick = { viewModel.incrementarLecturas(item) },
-                        onFavoritoClick = { viewModel.alternarFavorito(item) },
-                        onEditClick = { onEditarNotaClick(item.nota.id) },
-                        onDeleteClick = { onBorrarNotaClick(item.nota.id) }
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
+                    key(item.nota.id) {
+                        NotaCard(
+                            notaConLibro = item,
+                            onTickClick = { viewModel.incrementarLecturas(item) },
+                            onFavoritoClick = { viewModel.alternarFavorito(item) },
+                            onEditClick = { onEditarNotaClick(item.nota.id) },
+                            onDeleteClick = { viewModel.borrarNota(item.nota.id) }
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                    }
                 }
             }
         }

@@ -38,11 +38,13 @@ class BibliotecaViewModel(
                     libro.titulo.contains(filtros.busquedaQuery, ignoreCase = true) ||
                     (libro.autor?.contains(filtros.busquedaQuery, ignoreCase = true) == true)
 
-            // 2. Estado (Leyendo, Pausa, Terminado, etc.)
+            // 2. Estado (si se filtra por TERMINADO, también incluye libros en relectura)
             val coincideEstado = filtros.estadosSeleccionados.isEmpty() ||
-                    filtros.estadosSeleccionados.any {
-                        it.state.equals(libro.estado, ignoreCase = true) ||
-                                it.name.equals(libro.estado, ignoreCase = true)
+                    filtros.estadosSeleccionados.any { opcion ->
+                        val esOpcionTerminado = opcion.name.equals("TERMINADO", ignoreCase = true)
+                        val coincideDirecto = opcion.state.equals(libro.estado, ignoreCase = true) ||
+                                opcion.name.equals(libro.estado, ignoreCase = true)
+                        coincideDirecto || (esOpcionTerminado && libro.lecturasCount > 0)
                     }
 
             // 3. Valoración mínima (libro.valoracion va de 0 a 10; las estrellas de 0.0 a 5.0)
