@@ -1,5 +1,6 @@
 package eus.julen.nootbook.ui.screens
 
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -76,17 +77,17 @@ import eus.julen.nootbook.ui.theme.EstadoPendiente
 import eus.julen.nootbook.ui.theme.EstadoPendienteBg
 import eus.julen.nootbook.ui.theme.EstadoTerminado
 import eus.julen.nootbook.ui.theme.EstadoTerminadoBg
+import eus.julen.nootbook.ui.theme.NootBookBlue
+import eus.julen.nootbook.ui.theme.NootBookInk
+import eus.julen.nootbook.ui.theme.NootBookMuted
+import eus.julen.nootbook.ui.theme.NootBookPaper
+import eus.julen.nootbook.ui.theme.NootBookRed
+import eus.julen.nootbook.ui.theme.NootBookSage
+import eus.julen.nootbook.ui.theme.NootBookWhite
 import eus.julen.nootbook.ui.theme.TagCita
 import eus.julen.nootbook.ui.theme.TagPensamiento
 import eus.julen.nootbook.ui.theme.TagPregunta
 import eus.julen.nootbook.ui.theme.TagResumen
-import eus.julen.nootbook.ui.theme.NootBookBlue
-import eus.julen.nootbook.ui.theme.NootBookRed
-import eus.julen.nootbook.ui.theme.NootBookInk
-import eus.julen.nootbook.ui.theme.NootBookMuted
-import eus.julen.nootbook.ui.theme.NootBookPaper
-import eus.julen.nootbook.ui.theme.NootBookSage
-import eus.julen.nootbook.ui.theme.NootBookWhite
 import eus.julen.nootbook.ui.viewmodels.AppViewModelProvider
 import eus.julen.nootbook.ui.viewmodels.BibliotecaViewModel
 import eus.julen.nootbook.ui.viewmodels.EstadoOption
@@ -209,7 +210,7 @@ fun BibliotecaScreen(
             // Chips de Estado (Selección Única)
             EstadoOption.entries.forEach { estado ->
                 val isSelected = filtros.estadosSeleccionados.size == 1 && filtros.estadosSeleccionados.contains(estado)
-                val (colorEstado, colorBg) = getEstadoOptionColors(estado)
+                val (colorEstado, _) = getEstadoOptionColors(estado)
 
                 FilterChip(
                     selected = isSelected,
@@ -353,6 +354,9 @@ fun LibroGridItem(
     libro: Libro,
     onClick: () -> Unit
 ) {
+    val esTerminado = libro.estado.equals("TERMINADO", ignoreCase = true)
+    val lecturasReales = maxOf(libro.lecturasCount, if (esTerminado) 1 else 0)
+
     val colorPortada = when (libro.estado.uppercase()) {
         "LEYENDO" -> EstadoLeyendo
         "PAUSA" -> EstadoPausa
@@ -379,15 +383,12 @@ fun LibroGridItem(
                 .clip(RoundedCornerShape(8.dp))
                 .background(colorPortada)
         ) {
-            // Si el libro tiene portada seleccionada, la renderizamos
             if (!libro.portadaUri.isNullOrBlank()) {
                 AsyncImage(
                     model = ImageRequest.Builder(LocalContext.current)
                         .data(
-                            libro.portadaUri?.let { path ->
-                                if (path.startsWith("content://")) android.net.Uri.parse(path) else File(
-                                    path
-                                )
+                            libro.portadaUri.let { path ->
+                                if (path.startsWith("content://")) Uri.parse(path) else File(path)
                             }
                         )
                         .crossfade(true)
@@ -400,7 +401,6 @@ fun LibroGridItem(
                         .clip(RoundedCornerShape(6.dp))
                 )
             } else {
-                // Fallback sin portada: Mostrar título sobre fondo de color del estado
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -418,7 +418,36 @@ fun LibroGridItem(
                 }
             }
 
-            // Insignia de estado (visible en ambos casos, arriba a la derecha)
+            // Insignia de lecturas previas o múltiples lecturas (arriba a la izquierda)
+            if ((!esTerminado && lecturasReales > 0) || (esTerminado && lecturasReales > 1)) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(6.dp)
+                        .clip(CircleShape)
+                        .background(EstadoTerminado.copy(alpha = 0.92f))
+                        .padding(horizontal = 6.dp, vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    if (!esTerminado) {
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = "Lecturas previas",
+                            tint = NootBookWhite,
+                            modifier = Modifier.size(11.dp)
+                        )
+                    }
+                    Text(
+                        text = "${lecturasReales}x",
+                        color = NootBookWhite,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
+            // Insignia de estado actual (arriba a la derecha)
             val (iconoEstado, colorEstado) = when (libro.estado.uppercase()) {
                 "LEYENDO" -> Icons.Default.PlayArrow to EstadoLeyendo
                 "TERMINADO" -> Icons.Default.Check to EstadoTerminado

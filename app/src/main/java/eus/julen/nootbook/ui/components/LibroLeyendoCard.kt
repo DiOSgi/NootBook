@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Edit
@@ -52,6 +53,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import eus.julen.nootbook.data.local.entity.Libro
+import eus.julen.nootbook.ui.theme.EstadoTerminado
 import eus.julen.nootbook.ui.theme.NootBookBlue
 import eus.julen.nootbook.ui.theme.NootBookInk
 import eus.julen.nootbook.ui.theme.NootBookMuted
@@ -75,7 +77,7 @@ fun LibroLeyendoCard(
         libro.genero?.takeIf { it.isNotBlank() }
     ).joinToString(" • ")
 
-    var menuExpanded by remember { mutableStateOf(false) }
+    var menuExpanded by remember(libro.id) { mutableStateOf(false) }
 
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -219,11 +221,45 @@ fun LibroLeyendoCard(
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    Text(
-                        text = textoProgreso,
-                        fontSize = 13.sp,
-                        color = NootBookMuted
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = textoProgreso,
+                            fontSize = 13.sp,
+                            color = NootBookMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+
+                        if (libro.lecturasCount > 0) {
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(EstadoTerminado.copy(alpha = 0.14f))
+                                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Check,
+                                    contentDescription = "Lecturas previas",
+                                    tint = EstadoTerminado,
+                                    modifier = Modifier.size(12.dp)
+                                )
+                                Text(
+                                    text = "${libro.lecturasCount}x",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = EstadoTerminado
+                                )
+                            }
+                        }
+                    }
 
                     Spacer(modifier = Modifier.height(5.dp))
 
