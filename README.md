@@ -1,201 +1,123 @@
-::: {align="center"}
 # NootBook
 
-### Tu cuaderno personal de lectura
+**NootBook** is a personal reading journal for keeping your books,
+tracking your reading progress, and collecting notes in one place.
 
-Organiza tus libros, registra tu progreso y guarda las ideas que
-encuentras entre páginas.
+The project is currently under development.
 
-[![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
-[![Android](https://img.shields.io/badge/Android-App-3DDC84?logo=android&logoColor=white)](https://developer.android.com/)
-[![Jetpack
-Compose](https://img.shields.io/badge/Jetpack%20Compose-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/compose)
-[![License:
-MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-:::
+## Features
 
-------------------------------------------------------------------------
+The application is being developed with the following features:
 
-## Sobre el proyecto
+-   **Personal library:** keep your books organised in one place.
+-   **Reading progress:** track your progress through each book.
+-   **Book details:** view information and details for each book.
+-   **Ratings:** rate books, including half-star ratings.
+-   **Favourites:** mark books as favourites for quick access.
+-   **Reading notes:** create notes linked to the books you are reading.
+-   **Local persistence:** store application data locally using Room.
 
-**NootBook** es una aplicación Android para gestionar tu biblioteca
-personal y llevar un registro de tu experiencia como lector.
+> Features and screens may change while development continues.
 
-Su objetivo es reunir en un mismo lugar tus libros, tu progreso de
-lectura, tus valoraciones y las notas que quieras conservar. No pretende
-ser una red social de lectura: es un espacio personal para organizar lo
-que lees y recordar lo que te aporta cada libro.
+## Tech stack
 
-> El proyecto está actualmente en desarrollo. Algunas funcionalidades,
-> pantallas y detalles de la aplicación pueden cambiar entre versiones.
+-   **Kotlin** --- primary programming language.
+-   **Jetpack Compose** --- declarative UI toolkit.
+-   **Material 3** --- UI components and design system.
+-   **Room** --- local database.
+-   **ViewModel** --- UI state and business-logic coordination.
+-   **Kotlin Coroutines and Flow** --- asynchronous work and reactive
+    data streams.
 
-## Funcionalidades
+## Architecture
 
--   **Biblioteca personal:** añade y organiza los libros de tu
-    colección.
--   **Seguimiento de lectura:** consulta y actualiza el progreso de tus
-    libros.
--   **Fichas de libro:** accede a la información y actividad asociada a
-    cada lectura.
--   **Valoraciones:** puntúa tus lecturas, incluidas las valoraciones de
-    media estrella.
--   **Favoritos:** marca los libros que quieras destacar.
--   **Notas de lectura:** crea notas vinculadas a un libro para guardar
-    ideas, citas o reflexiones.
--   **Persistencia local:** los datos de la aplicación se almacenan
-    localmente mediante Room.
+NootBook follows the **MVVM (Model--View--ViewModel)** pattern.
 
-La lista de funcionalidades refleja el estado de desarrollo y puede
-ampliarse o modificarse.
+The codebase is organised around three main areas:
 
-## Capturas de pantalla
+-   **Data:** local database, entities, relations, and repositories.
+-   **UI:** Compose screens and reusable interface components.
+-   **ViewModels:** screen state and interaction with repositories.
 
-Las capturas se añadirán aquí cuando estén preparadas.
+## Getting started
 
-```{=html}
-<!--
-Guarda las capturas en docs/screenshots/ y elimina este comentario.
-Ejemplo:
-
-| Biblioteca | Ficha de libro | Notas |
-|:---:|:---:|:---:|
-| ![Biblioteca](docs/screenshots/home.png) | ![Ficha](docs/screenshots/book-detail.png) | ![Notas](docs/screenshots/notes.png) |
--->
-```
-## Tecnologías
-
-NootBook está desarrollado como una aplicación Android nativa con:
-
--   **Kotlin** --- lenguaje principal.
--   **Jetpack Compose** --- construcción de la interfaz declarativa.
--   **Material 3** --- componentes y sistema visual.
--   **Room** --- persistencia de datos local.
--   **ViewModel** --- gestión del estado de las pantallas.
--   **Kotlin Coroutines y Flow** --- operaciones asíncronas y
-    observación de datos.
-
-## Arquitectura
-
-El proyecto sigue una organización basada en separación de
-responsabilidades y el patrón **MVVM**:
-
--   **Data:** acceso a los datos locales, entidades, relaciones, DAO y
-    repositorios.
--   **UI:** pantallas, componentes reutilizables, navegación y tema
-    visual.
--   **ViewModels:** estado de interfaz y coordinación de las operaciones
-    necesarias para cada pantalla.
-
-La estructura concreta puede evolucionar a medida que crezca la
-aplicación.
-
-## Requisitos
-
-Para abrir y ejecutar el proyecto necesitarás:
+### Requirements
 
 -   Android Studio.
--   JDK compatible con la configuración de Gradle del proyecto.
--   Android SDK y las herramientas de compilación requeridas por el
-    proyecto.
+-   A compatible JDK, Android Gradle Plugin, and Android SDK version as
+    configured by the project.
 
-Las versiones concretas de Gradle, Android Gradle Plugin, Kotlin y SDK
-se definen en los archivos de configuración del repositorio. Consulta
-esos archivos si necesitas reproducir exactamente el entorno de
-desarrollo.
+### Clone the repository
 
-## Instalación y ejecución
+``` bash
+git clone https://github.com/Diogiii/NootBook.git
+cd NootBook
+```
 
-1.  Clona el repositorio:
+Open the project in Android Studio and allow Gradle to sync.
 
-    ``` bash
-    git clone https://github.com/Diogiii/NootBook.git
-    ```
+You can also build the debug version from the command line:
 
-2.  Abre la carpeta `NootBook` desde Android Studio.
-
-3.  Espera a que Android Studio sincronice el proyecto con Gradle.
-
-4.  Conecta un dispositivo Android o inicia un emulador.
-
-5.  Ejecuta la configuración `app`.
-
-También puedes compilar una versión de depuración desde la terminal, en
-la raíz del proyecto:
+**Linux / macOS**
 
 ``` bash
 ./gradlew assembleDebug
 ```
 
-En Windows:
+**Windows**
 
 ``` powershell
 .\gradlew.bat assembleDebug
 ```
 
-## Estructura del proyecto
+## Project structure
 
-La aplicación se encuentra en el módulo `app`. A grandes rasgos, el
-código fuente se organiza en paquetes para los datos, la interfaz, la
-navegación y los ViewModels.
+The project broadly follows this structure (some files and packages may
+change as development progresses):
 
 ``` text
-NootBook/
-├── app/
-│   └── src/
-│       └── main/
-│           ├── java/
-│           │   └── eus/julen/nootbook/
-│           │       ├── data/
-│           │       ├── navigation/
-│           │       └── ui/
-│           └── res/
-├── gradle/
-├── .gitignore
-├── build.gradle.kts
-├── settings.gradle.kts
-├── gradle.properties
-├── gradlew
-└── README.md
+app/
+└── src/
+    └── main/
+        ├── java/eus/julen/nootbook/
+        │   ├── data/
+        │   │   ├── local/
+        │   │   └── repository/
+        │   ├── navigation/
+        │   ├── ui/
+        │   └── ...
+        └── res/
 ```
-
-Esta es una vista orientativa: los paquetes y archivos pueden cambiar
-conforme avance el desarrollo.
 
 ## Roadmap
 
-Algunas áreas que se pueden seguir mejorando durante el desarrollo:
+Planned improvements may include:
 
--   [ ] Completar y pulir la experiencia de gestión de notas.
--   [ ] Revisar los estados vacíos, de carga y de error.
--   [ ] Añadir pruebas para ViewModels y operaciones de base de datos.
--   [ ] Verificar las migraciones de Room para proteger los datos
-    existentes.
--   [ ] Mejorar la documentación con capturas actualizadas.
--   [ ] Preparar una versión estable y una publicación de GitHub
-    Releases.
+-   Refining the user interface and navigation.
+-   Improving the organisation and management of notes.
+-   Adding further reading statistics and insights.
+-   Improving validation, error handling, and overall usability.
 
-El roadmap no implica que todas estas tareas estén ya implementadas o
-tengan una fecha de lanzamiento.
+This roadmap is subject to change as the project evolves.
 
-## Contribuciones
+## Screenshots
 
-Por el momento, NootBook es un proyecto personal en desarrollo. Si
-encuentras un error o tienes alguna sugerencia, puedes abrir un
-[Issue](https://github.com/Diogiii/NootBook/issues).
+Screenshots will be added here as the application develops.
 
-Antes de proponer cambios grandes, es recomendable abrir un Issue para
-comentar la idea.
+```{=html}
+<!-- Example:
+![Library screen](docs/screenshots/library.png)
+-->
+```
+## Contributing
 
-## Licencia
+NootBook is currently a personal project, but suggestions and bug
+reports are welcome.
 
-Este proyecto se distribuye bajo la licencia **MIT**. Consulta el
-archivo [LICENSE](LICENSE) para leer el texto completo.
+If you find a problem or have an idea for an improvement, feel free to
+open an issue.
 
-La licencia del proyecto no sustituye ni modifica las licencias de las
-bibliotecas y recursos de terceros utilizados por la aplicación.
+## License
 
-------------------------------------------------------------------------
-
-::: {align="center"}
-Hecho con Kotlin y muchas ganas de leer.
-:::
+This project is intended to be released under the MIT License. See the
+`LICENSE` file for details once it has been added to the repository.
