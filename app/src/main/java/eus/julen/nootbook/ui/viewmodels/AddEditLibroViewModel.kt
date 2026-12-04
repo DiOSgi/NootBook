@@ -1,5 +1,6 @@
 package eus.julen.nootbook.ui.viewmodels
 
+import android.os.Debug
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -25,6 +26,7 @@ data class LibroFormDetails(
     val paginaActual: String = "0",
     val totalCapitulos: String = "",
     val totalPaginas: String = "",
+    val lecturasCount: Int = 0,
     val sinopsis: String = "",
     val portadaUri: String? = null,
     val estado: String = "PENDIENTE",
@@ -54,6 +56,7 @@ class AddEditLibroViewModel(
     private val libroId: Int? = savedStateHandle?.get<Int>("libroId")
     private var creadoEnOriginal: Long? = null
     private var ultimaLecturaOriginal: Long? = null
+    private var estadoOriginal: String? = null
 
     init {
         libroId?.let { id ->
@@ -106,16 +109,27 @@ class AddEditLibroViewModel(
             val ahora = System.currentTimeMillis()
             val hoy = hoyMillis()
 
+            val esTerminadoAhora = details.estado.equals("TERMINADO", ignoreCase = true)
+            val estabaTerminadoAntes = estadoOriginal.equals("TERMINADO", ignoreCase = true)
+
+            val lecturasCountFinal = when {
+                esTerminadoAhora && !estabaTerminadoAntes -> details.lecturasCount + 1
+                esTerminadoAhora && details.lecturasCount == 0 -> 1
+                else -> details.lecturasCount
+            }
+
             val fechaInicioFinal = if (details.fechaInicio.isBlank()) {
                 hoy
             } else {
                 stringToMillis(details.fechaInicio) ?: hoy
             }
 
-            val fechaFinFinal = if (details.estado == "TERMINADO") {
-                if (details.fechaFin.isBlank()) hoy else (stringToMillis(details.fechaFin) ?: hoy)
-            } else {
-                null
+            val fechaFinFinal = when {
+                esTerminadoAhora -> {
+                    if (details.fechaFin.isBlank()) hoy else (stringToMillis(details.fechaFin) ?: hoy)
+                }
+                lecturasCountFinal > 0 -> stringToMillis(details.fechaFin)
+                else -> null
             }
 
             val ultimaLecturaFinal = if (details.estado == "LEYENDO") {
@@ -135,6 +149,7 @@ class AddEditLibroViewModel(
                 paginaActual = details.paginaActual.toIntOrNull() ?: 0,
                 totalCapitulos = details.totalCapitulos.toIntOrNull(),
                 totalPaginas = details.totalPaginas.toIntOrNull(),
+                lecturasCount = lecturasCountFinal,
                 sinopsis = details.sinopsis.trim().ifEmpty { null },
                 portadaUri = details.portadaUri,
                 estado = details.estado,
@@ -176,6 +191,7 @@ class AddEditLibroViewModel(
 }
 
 fun Libro.toLibroFormDetails(): LibroFormDetails {
+    val esTerminado = estado.equals("TERMINADO", ignoreCase = true)
     return LibroFormDetails(
         id = id,
         titulo = titulo,
@@ -187,6 +203,7 @@ fun Libro.toLibroFormDetails(): LibroFormDetails {
         paginaActual = paginaActual.toString(),
         totalCapitulos = totalCapitulos?.toString() ?: "",
         totalPaginas = totalPaginas?.toString() ?: "",
+        lecturasCount = maxOf(lecturasCount, if (esTerminado) 1 else 0),
         sinopsis = sinopsis ?: "",
         portadaUri = portadaUri,
         estado = estado,

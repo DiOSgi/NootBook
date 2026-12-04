@@ -1,5 +1,6 @@
 package eus.julen.nootbook.ui.screens
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -66,6 +68,7 @@ fun NotasScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val sheetState = rememberModalBottomSheetState()
+    val context = LocalContext.current
     val filtros = uiState.filtrosState
     val soloFavoritas = filtros.soloFavoritas
     val hayFiltrosOBusqueda = uiState.busquedaQuery.isNotBlank() || filtros.totalFiltrosActivos > 0
@@ -221,14 +224,20 @@ fun NotasScreen(
                     buttonText = if (hayFiltrosOBusqueda) {
                         "Limpiar filtros"
                     } else {
-                        "Añadir nota"
+                        "Escribir nota"
                     },
                     onButtonClick = {
                         if (hayFiltrosOBusqueda) {
                             viewModel.onBusquedaChanged("")
                             viewModel.restablecerFiltros()
-                        } else {
+                        } else if (uiState.hayLibros) {
                             onAddNotaClick()
+                        } else {
+                            Toast.makeText(
+                                context,
+                                "No hay libros en tu biblioteca",
+                                Toast.LENGTH_SHORT
+                            ).show()
                         }
                     }
                 )

@@ -1,9 +1,10 @@
-
 package eus.julen.nootbook.ui.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import eus.julen.nootbook.data.local.relation.NotaConLibro
+import eus.julen.nootbook.data.repository.LibroRepository
+import eus.julen.nootbook.data.repository.NotaActions
 import eus.julen.nootbook.data.repository.NotaRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -11,18 +12,19 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import eus.julen.nootbook.data.repository.NotaActions
 
 data class NotasUiState(
     val busquedaQuery: String = "",
     val filtrosState: FiltrosNotasState = FiltrosNotasState(),
     val mostrarBottomSheetFiltros: Boolean = false,
     val listaNotas: List<NotaConLibro> = emptyList(),
-    val notaAleatoria: NotaConLibro? = null
+    val notaAleatoria: NotaConLibro? = null,
+    val hayLibros: Boolean = false
 )
 
 class NotasViewModel(
     private val notaRepository: NotaRepository,
+    private val libroRepository: LibroRepository,
     private val notaActions: NotaActions
 ) : ViewModel() {
 
@@ -32,10 +34,11 @@ class NotasViewModel(
 
     val uiState: StateFlow<NotasUiState> = combine(
         notaRepository.obtenerTodasConLibro(),
+        libroRepository.obtenerTodos(),
         _busquedaQuery,
         _filtrosState,
         _mostrarBottomSheetFiltros
-    ) { notas, query, filtros, mostrarFiltros ->
+    ) { notas, libros, query, filtros, mostrarFiltros ->
         val notasFiltradas = notas.filter { item ->
             val coincideBusqueda = query.isBlank() ||
                     item.nota.contenido.contains(query, ignoreCase = true) ||
@@ -101,7 +104,8 @@ class NotasViewModel(
             busquedaQuery = query,
             filtrosState = filtros,
             mostrarBottomSheetFiltros = mostrarFiltros,
-            listaNotas = notasFiltradas
+            listaNotas = notasFiltradas,
+            hayLibros = libros.isNotEmpty()
         )
     }.stateIn(
         scope = viewModelScope,

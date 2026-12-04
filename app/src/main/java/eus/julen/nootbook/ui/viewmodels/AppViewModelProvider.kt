@@ -36,6 +36,7 @@ object AppViewModelProvider {
 
             NotasViewModel(
                 notaRepository = notaRepository,
+                libroRepository = NootBookDatabase.getLibroRepository(NootBookApplication()),
                 notaActions = NotaActions(notaRepository)
             )
         }
