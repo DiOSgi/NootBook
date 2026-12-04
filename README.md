@@ -8,10 +8,6 @@ personal notes together in one place. Organize the books you are
 reading, follow your progress, rate and review finished books, and save
 notes linked to the books that inspired them.
 
-The name combines **Note** and **Book**, with a playful nod to Pingu's
-iconic *"Noot noot!"*---a reminder that reading should be personal,
-enjoyable, and yours.
-
 > **Project status:** NootBook is currently under active development.
 > Features and interfaces may change as the project evolves.
 
