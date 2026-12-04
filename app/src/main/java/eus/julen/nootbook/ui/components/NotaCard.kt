@@ -24,12 +24,20 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -90,8 +98,10 @@ fun NotaCard(
     modifier: Modifier = Modifier,
     onCopyClick: (() -> Unit)? = null,
     onShareClick: (() -> Unit)? = null,
-    onMoreClick: (() -> Unit)? = null
+    onEditClick: (() -> Unit)? = null,
+    onDeleteClick: (() -> Unit)? = null
 ) {
+    var menuExpanded by remember { mutableStateOf(false) }
     val nota = notaConLibro.nota
     val libro = notaConLibro.libro
 
@@ -250,21 +260,23 @@ fun NotaCard(
                                 .clickable { onFavoritoClick() }
                         )
 
-                        Icon(
-                            imageVector = Icons.Default.ContentCopy,
-                            contentDescription = "Copiar texto",
-                            tint = NootBookMuted,
-                            modifier = Modifier
-                                .size(18.dp)
-                                .clickable { onCopyClick?.invoke() }
-                        )
+                        if (onCopyClick != null) {
+                            Icon(
+                                imageVector = Icons.Default.ContentCopy,
+                                contentDescription = "Copiar texto",
+                                tint = NootBookMuted,
+                                modifier = Modifier
+                                    .size(18.dp)
+                                    .clickable { onCopyClick() }
+                            )
+                        }
 
-                        Icon(
+                        /*Icon(
                             imageVector = Icons.Outlined.ChatBubbleOutline,
                             contentDescription = "Comentarios",
                             tint = NootBookMuted,
                             modifier = Modifier.size(18.dp)
-                        )
+                        )*/
                     }
 
                     // Derecha: Compartir, Opciones
@@ -281,14 +293,73 @@ fun NotaCard(
                                 .clickable { onShareClick?.invoke() }
                         )
 
-                        Icon(
-                            imageVector = Icons.Default.MoreHoriz,
-                            contentDescription = "Más opciones",
-                            tint = NootBookMuted,
-                            modifier = Modifier
-                                .size(18.dp)
-                                .clickable { onMoreClick?.invoke() }
-                        )
+                        if (onEditClick != null || onDeleteClick != null) {
+                            Box {
+                                Icon(
+                                    imageVector = Icons.Default.MoreHoriz,
+                                    contentDescription = "Más opciones",
+                                    tint = NootBookMuted,
+                                    modifier = Modifier
+                                        .size(18.dp)
+                                        .clickable { menuExpanded = true }
+                                )
+
+                                DropdownMenu(
+                                    expanded = menuExpanded,
+                                    onDismissRequest = { menuExpanded = false },
+                                    containerColor = NootBookWhite,
+                                    shape = RoundedCornerShape(14.dp)
+                                ) {
+                                    if (onEditClick != null) {
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(
+                                                    "Editar",
+                                                    color = NootBookInk,
+                                                    fontWeight = FontWeight.Medium
+                                                )
+                                            },
+                                            leadingIcon = {
+                                                Icon(
+                                                    imageVector = Icons.Outlined.Edit,
+                                                    contentDescription = null,
+                                                    tint = NootBookInk,
+                                                    modifier = Modifier.size(20.dp)
+                                                )
+                                            },
+                                            onClick = {
+                                                menuExpanded = false
+                                                onEditClick()
+                                            }
+                                        )
+                                    }
+
+                                    if (onDeleteClick != null) {
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(
+                                                    "Borrar",
+                                                    color = NootBookRed,
+                                                    fontWeight = FontWeight.Medium
+                                                )
+                                            },
+                                            leadingIcon = {
+                                                Icon(
+                                                    imageVector = Icons.Outlined.Delete,
+                                                    contentDescription = null,
+                                                    tint = NootBookRed,
+                                                    modifier = Modifier.size(20.dp)
+                                                )
+                                            },
+                                            onClick = {
+                                                menuExpanded = false
+                                                onDeleteClick()
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }

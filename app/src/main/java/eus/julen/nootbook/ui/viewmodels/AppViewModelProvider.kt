@@ -7,15 +7,19 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import eus.julen.nootbook.NootBookApplication
 import eus.julen.nootbook.data.NootBookDatabase
+import eus.julen.nootbook.data.repository.NotaActions
 
 object AppViewModelProvider {
     val Factory: ViewModelProvider.Factory = viewModelFactory {
 
         // HomeViewModel
         initializer {
+            val notaRepository = NootBookDatabase.getNotaRepository(NootBookApplication())
+
             HomeViewModel(
                 libroRepository = NootBookDatabase.getLibroRepository(NootBookApplication()),
-                notaRepository = NootBookDatabase.getNotaRepository(NootBookApplication())
+                notaRepository = notaRepository,
+                notaActions = NotaActions(notaRepository)
             )
         }
 
@@ -28,8 +32,11 @@ object AppViewModelProvider {
 
         // NotasViewModel
         initializer {
+            val notaRepository = NootBookDatabase.getNotaRepository(NootBookApplication())
+
             NotasViewModel(
-                notaRepository = NootBookDatabase.getNotaRepository(NootBookApplication())
+                notaRepository = notaRepository,
+                notaActions = NotaActions(notaRepository)
             )
         }
 
@@ -52,10 +59,13 @@ object AppViewModelProvider {
 
         // FichaLibroViewModel
         initializer {
+            val notaRepository = NootBookDatabase.getNotaRepository(NootBookApplication())
+
             FichaLibroViewModel(
                 savedStateHandle = createSavedStateHandle(),
                 libroRepository = NootBookDatabase.getLibroRepository(NootBookApplication()),
-                notaRepository = NootBookDatabase.getNotaRepository(NootBookApplication())
+                notaRepository = notaRepository,
+                notaActions = NotaActions(notaRepository)
             )
         }
     }

@@ -1,3 +1,4 @@
+
 package eus.julen.nootbook.ui.viewmodels
 
 import androidx.lifecycle.SavedStateHandle
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import eus.julen.nootbook.data.repository.NotaActions
 
 data class FichaLibroUiState(
     val libro: Libro? = null,
@@ -23,7 +25,8 @@ data class FichaLibroUiState(
 class FichaLibroViewModel(
     savedStateHandle: SavedStateHandle,
     private val libroRepository: LibroRepository,
-    private val notaRepository: NotaRepository
+    private val notaRepository: NotaRepository,
+    private val notaActions: NotaActions
 ) : ViewModel() {
 
     private val libroId: Int = checkNotNull(savedStateHandle["libroId"])
@@ -34,6 +37,7 @@ class FichaLibroViewModel(
     ) { libros, todasLasNotas ->
         val libroActual = libros.find { it.id == libroId }
         val notasDelLibro = todasLasNotas.filter { it.libro.id == libroId }
+
         FichaLibroUiState(
             libro = libroActual,
             notas = notasDelLibro,
@@ -60,11 +64,13 @@ class FichaLibroViewModel(
      */
     fun actualizarValoracion(estrellas: Float?) {
         val libro = uiState.value.libro ?: return
+
         val valorEntero = if (estrellas == null || estrellas <= 0f) {
             null
         } else {
             (estrellas * 2f).roundToInt().coerceIn(1, 10)
         }
+
         viewModelScope.launch {
             libroRepository.actualizarLibro(
                 libro.copy(valoracion = valorEntero)
@@ -74,6 +80,7 @@ class FichaLibroViewModel(
 
     fun guardarResena(nuevaResena: String) {
         val libro = uiState.value.libro ?: return
+
         viewModelScope.launch {
             libroRepository.actualizarLibro(
                 libro.copy(resena = nuevaResena.trim().ifEmpty { null })
@@ -83,6 +90,7 @@ class FichaLibroViewModel(
 
     fun borrarLibro(onDeleted: () -> Unit) {
         val libro = uiState.value.libro ?: return
+
         viewModelScope.launch {
             libroRepository.eliminarLibro(libro)
             onDeleted()
@@ -91,17 +99,13 @@ class FichaLibroViewModel(
 
     fun incrementarLecturasNota(item: NotaConLibro) {
         viewModelScope.launch {
-            notaRepository.actualizarNota(
-                item.nota.copy(lecturasCount = item.nota.lecturasCount + 1)
-            )
+            notaActions.incrementarLecturas(item.nota)
         }
     }
 
     fun alternarFavoritoNota(item: NotaConLibro) {
         viewModelScope.launch {
-            notaRepository.actualizarNota(
-                item.nota.copy(favorito = !item.nota.favorito)
-            )
+            notaActions.alternarFavorito(item.nota)
         }
     }
 }

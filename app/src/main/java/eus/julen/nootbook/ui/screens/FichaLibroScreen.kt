@@ -114,13 +114,16 @@ fun FichaLibroScreen(
     viewModel: FichaLibroViewModel = viewModel(factory = AppViewModelProvider.Factory),
     onBackClick: () -> Unit = {},
     onEditarLibroClick: (Int) -> Unit = {},
-    onAddNotaLibroClick: (Int) -> Unit = {}
+    onAddNotaLibroClick: (Int) -> Unit = {},
+    onEditarNotaClick: (Int) -> Unit = {},
+    onBorrarNotaClick: (Int) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val libro = uiState.libro
 
     var menuExpanded by remember { mutableStateOf(false) }
     var mostrarDialogoBorrar by remember { mutableStateOf(false) }
+    var notaIdPendienteBorrar by remember { mutableStateOf<Int?>(null) }
     var mostrarSelectorValoracion by remember { mutableStateOf(false) }
     var mostrarEditorResena by remember { mutableStateOf(false) }
     var sinopsisExpandida by remember { mutableStateOf(false) }
@@ -408,16 +411,61 @@ fun FichaLibroScreen(
                     onClick = { onAddNotaLibroClick(libro.id) }
                 )
 
+
                 uiState.notas.forEach { notaItem ->
                     NotaCard(
                         notaConLibro = notaItem,
                         onTickClick = { viewModel.incrementarLecturasNota(notaItem) },
-                        onFavoritoClick = { viewModel.alternarFavoritoNota(notaItem) }
+                        onFavoritoClick = { viewModel.alternarFavoritoNota(notaItem) },
+                        onEditClick = { onEditarNotaClick(notaItem.nota.id) },
+                        onDeleteClick = { notaIdPendienteBorrar = notaItem.nota.id }
                     )
                 }
             }
         }
     }
+
+    // --- DIÁLOGO DE CONFIRMACIÓN PARA BORRAR UNA NOTA ---
+    notaIdPendienteBorrar?.let { notaId ->
+        AlertDialog(
+            onDismissRequest = { notaIdPendienteBorrar = null },
+            containerColor = NootBookWhite,
+            title = {
+                Text(
+                    text = "Borrar nota",
+                    fontWeight = FontWeight.Bold,
+                    color = NootBookInk
+                )
+            },
+            text = {
+                Text(
+                    text = "¿Seguro que quieres eliminar esta nota? Esta acción no se puede deshacer.",
+                    color = NootBookInk
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        notaIdPendienteBorrar = null
+                        onBorrarNotaClick(notaId)
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = DangerRed
+                    )
+                ) {
+                    Text("Borrar", color = NootBookWhite)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { notaIdPendienteBorrar = null }
+                ) {
+                    Text("Cancelar", color = NootBookMuted)
+                }
+            }
+        )
+    }
+
 
     // --- BOTTOM SHEET: SELECTOR DE VALORACIÓN (MEDIAS ESTRELLAS) ---
     if (mostrarSelectorValoracion) {

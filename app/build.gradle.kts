@@ -44,6 +44,7 @@ dependencies {
     implementation(libs.androidx.material.icons.extended)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.ui.graphics)
+    implementation(libs.material3)
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.material3)
     implementation(libs.androidx.navigation.compose)

@@ -1,3 +1,4 @@
+
 package eus.julen.nootbook.ui.viewmodels
 
 import androidx.lifecycle.ViewModel
@@ -11,10 +12,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import eus.julen.nootbook.data.repository.NotaActions
 
 class HomeViewModel(
     private val notaRepository: NotaRepository,
-    private val libroRepository: LibroRepository
+    private val libroRepository: LibroRepository,
+    private val notaActions: NotaActions
 ) : ViewModel() {
 
     val todosLosLibros: StateFlow<List<Libro>> = libroRepository
@@ -72,19 +75,13 @@ class HomeViewModel(
 
     fun incrementarLecturas(item: NotaConLibro) {
         viewModelScope.launch {
-            val notaActualizada = item.nota.copy(
-                lecturasCount = item.nota.lecturasCount + 1
-            )
-            notaRepository.actualizarNota(notaActualizada)
+            notaActions.incrementarLecturas(item.nota)
         }
     }
 
     fun alternarFavorito(item: NotaConLibro) {
         viewModelScope.launch {
-            val notaActualizada = item.nota.copy(
-                favorito = !item.nota.favorito
-            )
-            notaRepository.actualizarNota(notaActualizada)
+            notaActions.alternarFavorito(item.nota)
         }
     }
 

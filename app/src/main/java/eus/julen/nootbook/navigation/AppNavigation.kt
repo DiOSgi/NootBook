@@ -161,14 +161,14 @@ fun AppNavigation() {
                     onAddLibroClick = {
                         navController.navigate(NootBookRoutes.ADD_EDIT_LIBRO)
                     },
-                    onAddNotaClick = {
-                        navController.navigate(NootBookRoutes.ADD_EDIT_NOTA)
-                    },
                     onAddNotaLibroClick = { libroId ->
                         navController.navigate("${NootBookRoutes.ADD_EDIT_NOTA}?libroId=$libroId")
                     },
                     onEditarLibroClick = { libroId ->
                         navController.navigate("${NootBookRoutes.ADD_EDIT_LIBRO}?libroId=$libroId")
+                    },
+                    onEditarNotaClick = { notaId ->
+                        navController.navigate("${NootBookRoutes.ADD_EDIT_NOTA}?notaId=$notaId")
                     }
                 )
             }
@@ -180,6 +180,9 @@ fun AppNavigation() {
                     },
                     onAddNotaClick = {
                         navController.navigate(NootBookRoutes.ADD_EDIT_NOTA)
+                    },
+                    onEditarNotaClick = { notaId ->
+                        navController.navigate("${NootBookRoutes.ADD_EDIT_NOTA}?notaId=$notaId")
                     }
                 )
             }
@@ -213,6 +216,9 @@ fun AppNavigation() {
                     },
                     onAddNotaLibroClick = { libroId ->
                         navController.navigate("${NootBookRoutes.ADD_EDIT_NOTA}?libroId=$libroId")
+                    },
+                    onEditarNotaClick = { notaId ->
+                        navController.navigate("${NootBookRoutes.ADD_EDIT_NOTA}?notaId=$notaId")
                     }
                 )
             }

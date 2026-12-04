@@ -67,6 +67,7 @@ import eus.julen.nootbook.ui.theme.NootBookSage
 import eus.julen.nootbook.ui.theme.NootBookWhite
 import eus.julen.nootbook.ui.viewmodels.AppViewModelProvider
 import eus.julen.nootbook.ui.viewmodels.HomeViewModel
+import androidx.compose.material3.AlertDialog
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -75,10 +76,11 @@ fun HomeScreen(
     viewModel: HomeViewModel = viewModel(factory = AppViewModelProvider.Factory),
     onVerTodasNotasClick: (Int) -> Unit = {},
     onAddLibroClick: () -> Unit = {},
-    onAddNotaClick: () -> Unit = {},
     onAddNotaLibroClick: (Int) -> Unit = {},
     onRegistrarSesionClick: (Libro) -> Unit = {},
-    onEditarLibroClick: (Int) -> Unit = {}
+    onEditarLibroClick: (Int) -> Unit = {},
+    onEditarNotaClick: (Int) -> Unit = {},
+    onBorrarNotaClick: (Int) -> Unit = {}
 ) {
     val notasConLibro by viewModel.notasUiState.collectAsStateWithLifecycle()
     val librosLeyendo by viewModel.librosLeyendoUiState.collectAsStateWithLifecycle()
@@ -101,6 +103,7 @@ fun HomeScreen(
 
     var mostrarSelectorLibro by remember { mutableStateOf(false) }
     var libroParaSesion by remember { mutableStateOf<Libro?>(null) }
+    var notaIdPendienteBorrar by remember { mutableStateOf<Int?>(null) }
 
     val context = LocalContext.current
 
@@ -280,7 +283,9 @@ fun HomeScreen(
                     NotaCard(
                         notaConLibro = item,
                         onTickClick = { viewModel.incrementarLecturas(item) },
-                        onFavoritoClick = { viewModel.alternarFavorito(item) }
+                        onFavoritoClick = { viewModel.alternarFavorito(item) },
+                        onEditClick = { onEditarNotaClick(item.nota.id) },
+                        onDeleteClick = { onBorrarNotaClick(item.nota.id) }
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                 }
